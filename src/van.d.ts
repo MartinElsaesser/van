@@ -1,7 +1,7 @@
 export interface State<T> {
-  val: T
-  readonly oldVal: T
-  readonly rawVal: T
+    val: T
+    readonly oldVal: T
+    readonly rawVal: T
 }
 
 // Defining readonly view of State<T> for covariance.
@@ -16,9 +16,12 @@ export type PropValue = Primitive | ((e: any) => void) | null
 
 export type PropValueOrDerived = PropValue | StateView<PropValue> | (() => PropValue)
 
-export type Props = Record<string, PropValueOrDerived> & { class?: PropValueOrDerived; is?: string }
 
-export type PropsWithKnownKeys<ElementType> = Partial<{[K in keyof ElementType]: PropValueOrDerived}>
+export type BaseProps = { class?: PropValueOrDerived; is?: string }
+export type Props = Record<string, PropValueOrDerived> & BaseProps
+
+
+export type PropsWithKnownKeys<ElementType> = Partial<{ [K in keyof ElementType]: ElementType[K] }>
 
 export type ValidChildDomValue = Primitive | Node | null | undefined
 
@@ -26,21 +29,41 @@ export type BindingFunc = ((dom?: Node) => ValidChildDomValue) | ((dom?: Element
 
 export type ChildDom = ValidChildDomValue | StateView<Primitive | null | undefined> | BindingFunc | readonly ChildDom[]
 
-export type TagFunc<Result> = (first?: Props & PropsWithKnownKeys<Result> | ChildDom, ...rest: readonly ChildDom[]) => Result
+export type TagFunc<Result> = (first?: Props & PropsWithKnownKeys<Result>, ...rest: readonly ChildDom[]) => Result
 
-type Tags = Readonly<Record<string, TagFunc<Element>>> & {
-  [K in keyof HTMLElementTagNameMap]: TagFunc<HTMLElementTagNameMap[K]>
+
+// html tags
+export type HTMLTagFunc<Result> = (first?: BaseProps & PropsWithKnownKeys<Result>, ...rest: readonly ChildDom[]) => Result
+
+type HTMLTags = {
+    [K in keyof HTMLElementTagNameMap]: HTMLTagFunc<HTMLElementTagNameMap[K]>
 }
 
 declare function state<T>(): State<T>
 declare function state<T>(initVal: T): State<T>
 
+type LooseAutocomplete<T extends string> = T | Omit<string, T>; // source: https://github.com/kstratis/matt-pocock-typescript-tips/blob/main/12_sparkle_of_autocomplete.tsx
+type NameSpaceURI = LooseAutocomplete<"http://www.w3.org/2000/svg" | "http://www.w3.org/1998/Math/MathML">
+
+type NamespaceTags = (<T extends NameSpaceURI>(namespaceURI: T) =>
+    T extends "http://www.w3.org/2000/svg" ?
+    {
+        [K in keyof SVGElementTagNameMap]: HTMLTagFunc<SVGElementTagNameMap[K]>
+    } :
+    T extends "http://www.w3.org/1998/Math/MathML" ?
+    {
+        [K in keyof MathMLElementTagNameMap]: HTMLTagFunc<MathMLElementTagNameMap[K]>
+    } :
+    Readonly<Record<string, TagFunc<Element>>>
+
+);
+
 export interface Van {
-  readonly state: typeof state
-  readonly derive: <T>(f: () => T) => State<T>
-  readonly add: (dom: Element | DocumentFragment, ...children: readonly ChildDom[]) => Element
-  readonly tags: Tags & ((namespaceURI: string) => Readonly<Record<string, TagFunc<Element>>>)
-  readonly hydrate: <T extends Node>(dom: T, f: (dom: T) => T | null | undefined) => T
+    readonly state: typeof state
+    readonly derive: <T>(f: () => T) => State<T>
+    readonly add: (dom: Element | DocumentFragment, ...children: readonly ChildDom[]) => Element
+    readonly tags: HTMLTags & NamespaceTags
+    readonly hydrate: <T extends Node>(dom: T, f: (dom: T) => T | null | undefined) => T
 }
 
 declare const van: Van
