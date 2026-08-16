@@ -37,6 +37,7 @@
   "devDependencies": {
     "all-contributors-cli": "^6.26.1",
     "esbuild": "^0.25.3",
+    "expect-type": "1.4.0",
     "node-jq": "^6.0.1",
     "terser": "^5.22.0",
     "typescript": "^5.1.6"
