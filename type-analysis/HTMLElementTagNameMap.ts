@@ -19,7 +19,27 @@ type OUT = Filter<HTMLObjectElement[keyof HTMLObjectElement], PrimitiveValues>;
 //   ^?
 type OUT2 = Remove<HTMLObjectElement[keyof HTMLObjectElement], HTMLElement>;
 //   ^?
-type Filtered = Exclude<HTMLElementTags, Record<PropertyKey, unknown>>
+
+// type NotObject<T> = T[keyof T] extends unknown ? true : false;
+type OnlyIndexedTypes<T> = T extends Record<PropertyKey, any> ?
+    T extends (...R: any) => any ? never : T
+    : never;
+
+type AnythingButObjects<T> = T extends Record<PropertyKey, any> ?
+    T extends (...R: any) => any ? T : never
+    : T;
+type FilterIndexedTypes<T> = T extends unknown ? OnlyIndexedTypes<T> : never;
+type RemoveIndexedTypes<T> = T extends unknown ? AnythingButObjects<T> : never;
+type TestUnion = string | number | boolean | HTMLElement | Element | HTMLFormElement | HTMLSlotElement | ChildNode | ParentNode | CSSStyleDeclaration | Document | Window | ValidityState | (() => boolean);
+
+
+
+type FilteredUnion = RemoveIndexedTypes<TestUnion>
+//   ^?
+type FilteredUnion2 = RemoveIndexedTypes<string>
+//   ^?
+
+type Filtered = Exclude<HTMLObjectElement[keyof HTMLObjectElement], Record<PropertyKey, unknown>>
 //   ^?
 // HTMLElementTagNameMap
 
